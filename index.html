@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مركز الديبي لخدمات السيارات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F7FA;--card:#fff;--ink:#14202B;--mute:#64727F;--line:#E1E6EB;--pri:#1457B8;--onpri:#fff;--tint:#E8F0FC;--err:#B3261E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1720;--card:#18232F;--ink:#E9EEF3;--mute:#8FA0AF;--line:#27374A;--pri:#5B9BFF;--onpri:#0B1A33;--tint:#1B2C45;--err:#F2B8B5}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1720;--card:#18232F;--ink:#E9EEF3;--mute:#8FA0AF;--line:#27374A;--pri:#5B9BFF;--onpri:#0B1A33;--tint:#1B2C45;--err:#F2B8B5}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Tajawal",Tahoma,Arial,sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:20px 22px 40px}
+.brand{font-weight:800;font-size:18px;line-height:1.4}
+.brand small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+h2{font-size:26px;margin:26px 0 4px;font-weight:800;line-height:1.3}
+.sub{color:var(--mute);margin:0 0 22px}
+label{display:block;font-weight:500;margin:20px 0 8px}
+input,select,textarea{width:100%;padding:15px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.btn{display:block;width:100%;margin-top:28px;padding:16px;border:0;border-radius:12px;background:var(--pri);color:var(--onpri);font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.btn.alt{background:var(--tint);color:var(--pri);margin-top:12px}
+.link{background:none;border:0;color:var(--mute);font:inherit;padding:8px 0;cursor:pointer}
+.back{color:var(--pri);font-weight:500;margin-top:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 16px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:18px;cursor:pointer;text-align:start;box-shadow:inset 0 0 0 1.5px var(--line)}
+.tile i{font-style:normal;font-size:28px}
+.tile.main{background:var(--pri);color:var(--onpri);box-shadow:none}
+.row{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row b{display:block}.row span{color:var(--mute);font-size:15px}
+.row button{background:none;border:0;color:var(--err);font:inherit;font-size:15px;cursor:pointer}
+.empty{color:var(--mute);padding:10px 0}
+.err{color:var(--err);font-size:15px;margin:8px 0 0}
+.acc{font-size:32px;font-weight:800;letter-spacing:2px;text-align:right;margin:4px 0 0}
+audio{width:100%;margin-top:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="brand">مركز الديبي لخدمات السيارات<small>أم درمان، حي العمدة</small></div>
+
+<section id="s-login" class="hide"><h2>أهلاً بيك</h2><p class="sub">ادخل برقم هاتفك وكلمة السر.</p>
+<div id="su" class="hide"><label for="name">الاسم</label><input id="name" autocomplete="name">
+<label for="area">الحي</label><input id="area" placeholder="مثلاً: العمدة، الثورة، بانت"></div>
+<label for="phone">رقم الهاتف</label><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="0912345678" dir="ltr">
+<label for="pass">كلمة السر (6 أحرف أو أكتر)</label><input id="pass" type="password" dir="ltr">
+<p class="err" id="e-login"></p><button class="btn" id="b-login">دخول</button><button class="link" id="b-mode">ما عندك حساب؟ سجّل</button></section>
+
+<section id="s-home" class="hide"><h2 id="hello"></h2><p class="sub">شنو عايز اليوم؟</p>
+<div class="grid">
+<button class="tile main" data-go="book"><i>📅</i>حجز موعد</button>
+<button class="tile main" data-go="visit"><i>🏠</i>خدمة في بيتك</button>
+<button class="tile" data-go="part"><i>🔧</i>طلب قطعة</button>
+<button class="tile" data-go="reqs"><i>📋</i>طلباتي</button>
+<button class="tile" data-go="cars"><i>🚗</i>عرباتي</button>
+<button class="tile" data-go="pay"><i>💳</i>الدفع</button>
+</div><button class="link" id="b-logout">تسجيل خروج</button></section>
+
+<section id="s-cars" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>عرباتي</h2>
+<div id="cars" style="margin-top:14px"></div>
+<label for="ctype">نوع العربة</label><input id="ctype" list="brands" placeholder="مثلاً: تويوتا">
+<datalist id="brands"><option value="تويوتا"><option value="هيونداي"><option value="كيا"><option value="نيسان"><option value="ميتسوبيشي"><option value="سوزوكي"><option value="بيجو"><option value="شيفروليه"><option value="مرسيدس"></datalist>
+<label for="cmodel">الموديل</label><input id="cmodel" placeholder="مثلاً: كورولا 2014">
+<p class="err" id="e-car"></p><button class="btn" id="b-addcar">إضافة العربة</button></section>
+
+<section id="s-book" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>حجز موعد</h2><p class="sub">من 8 صباحاً إلى 6 مساءً، والجمعة مقفول.</p>
+<label for="bcar">العربة</label><select id="bcar"></select>
+<label for="bsvc">الخدمة</label><select id="bsvc"><option>فحص كمبيوتر</option><option>بنشر</option><option>تغيير زيت</option></select>
+<label for="bdate">اليوم</label><input id="bdate" type="date">
+<label for="btime">الوقت</label><select id="btime"></select>
+<label for="bnote">وصف الحالة (اختياري)</label><textarea id="bnote" rows="3" placeholder="مثلاً: العربة بتهتز وقت الفرملة"></textarea>
+<div id="rec-b"></div><p class="err" id="e-book"></p><button class="btn" id="b-savebook">تأكيد الحجز</button></section>
+
+<section id="s-visit" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>خدمة في بيتك</h2><p class="sub">بنجي ليك للمكان البتحدده.</p>
+<label for="vcar">العربة</label><select id="vcar"></select>
+<label for="vsvc">الخدمة</label><select id="vsvc"><option>فحص كمبيوتر</option><option>بنشر</option><option>تغيير زيت</option></select>
+<label for="vdate">اليوم</label><input id="vdate" type="date">
+<label for="vtime">الوقت</label><select id="vtime"></select>
+<label for="vplace">موقعك</label><input id="vplace" placeholder="الحي وأقرب معلم، مثلاً: العمدة، قرب المسجد">
+<button type="button" class="btn alt" id="v-gps">📍 حدد موقعي بالـGPS</button><p class="sub" id="v-gpsmsg" style="margin:8px 0 0;font-size:15px"></p>
+<label for="vnote">وصف المشكلة (اختياري)</label><textarea id="vnote" rows="3"></textarea>
+<div id="rec-v"></div><p class="err" id="e-visit"></p><button class="btn" id="b-savevisit">إرسال الطلب</button></section>
+
+<section id="s-part" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>طلب قطعة غيار</h2><p class="sub">بنرد عليك بالسعر.</p>
+<label for="pcar">العربة</label><select id="pcar"></select>
+<label for="pname">اسم القطعة</label><input id="pname" placeholder="مثلاً: فلتر زيت، تيل فرامل">
+<label for="pcond">الحالة المطلوبة</label><select id="pcond"><option>جديدة</option><option>مستعملة</option><option>أي واحدة</option></select>
+<label for="pnote">تفاصيل زيادة (اختياري)</label><textarea id="pnote" rows="3"></textarea>
+<p class="err" id="e-part"></p><button class="btn" id="b-savepart">إرسال الطلب</button></section>
+
+<section id="s-reqs" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>طلباتي</h2><div id="reqs" style="margin-top:14px"></div></section>
+
+<section id="s-pay" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>الدفع</h2>
+<p class="sub">بعد ما نرد عليك بالسعر، حوّل العربون (30%) عبر تطبيق بنكك، وبنأكد طلبك.</p>
+<label>رقم الحساب (بنك الخرطوم)</label><div class="acc" dir="ltr">1948502</div>
+<p class="sub" style="margin-top:6px">باسم: ابراهيم احمد محمد موسى</p>
+<button class="btn" id="b-copy">نسخ رقم الحساب</button></section>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({
+  apiKey:"AIzaSyAVmxvUNINqbtRD7rmPpNEpEsr06xTDrDM",
+  authDomain:"aldibi-workshop-299df.firebaseapp.com",
+  projectId:"aldibi-workshop-299df",
+  storageBucket:"aldibi-workshop-299df.firebasestorage.app",
+  messagingSenderId:"276467931586",
+  appId:"1:276467931586:web:35e580f9db8f836ac6de5b"
+});
+const auth=getAuth(app),db=getFirestore(app,"aldibi");
+const $=i=>document.getElementById(i);
+const SC=["login","home","cars","book","visit","part","reqs","pay"];
+const ST={new:"في انتظار الرد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
+const KL={book:"حجز",visit:"خدمة في البيت",part:"قطعة"};
+let user=null,profile=null,reqs=[],unsub=null,gps=null,pending=null,signup=false;
+const R={};
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fri=v=>new Date(v+"T12:00:00").getDay()===5;
+const ymd=x=>x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2);
+const hm=h=>h<12?h+":00 صباحاً":h==12?"12:00 ظهراً":(h-12)+":00 مساءً";
+const fmt=n=>Number(n).toLocaleString("en")+" جنيه";
+const dep=p=>Math.round(p*0.3);
+const sec=r=>r.createdAt&&r.createdAt.seconds?r.createdAt.seconds:9e9;
+const em=p=>p+"@aldibi.app";
+function aerr(e){const c=(e&&e.code)||"";
+ if(c==="auth/email-already-in-use")return "الرقم ده مسجل. اضغط (عندي حساب).";
+ if(c==="auth/invalid-credential"||c==="auth/user-not-found"||c==="auth/wrong-password")return "الرقم أو كلمة السر غلط.";
+ if(c==="auth/weak-password")return "كلمة السر لازم 6 أحرف أو أكتر.";
+ if(c==="auth/operation-not-allowed")return "تسجيل الدخول بالإيميل غير مفعّل في Firebase.";
+ if(c==="auth/network-request-failed")return "تأكد من الإنترنت.";
+ return "حصل خطأ ("+c+").";}
+function fillCars(id){const s=$(id);s.textContent="";profile.cars.forEach(c=>s.appendChild(mk("option","",c.type+" "+c.model)))}
+function fillWhen(d,t){const n=new Date();$(d).min=ymd(n);$(d).value=ymd(new Date(n.getTime()+(n.getDay()===5?864e5:0)));const s=$(t);s.textContent="";for(let h=8;h<=17;h++)s.appendChild(mk("option","",hm(h)))}
+function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button","",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
+const saveCars=()=>setDoc(doc(db,"users",user.uid),{cars:profile.cars},{merge:true});
+function drawCars(){const b=$("cars");b.textContent="";if(!profile.cars.length)b.appendChild(mk("div","empty","لسه ما أضفت عربة."));profile.cars.forEach((x,i)=>row(b,x.type,x.model,"حذف",()=>{profile.cars.splice(i,1);saveCars().catch(()=>{});drawCars()}))}
+function drawReqs(){const b=$("reqs");b.textContent="";if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
+ reqs.forEach(r=>{const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");p.push(ST[r.status]||r.status);if(r.price)p.push("السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price)));
+  row(b,KL[r.kind]+": "+r.title+" - "+r.car,p.join(" | "),r.status==="new"?"إلغاء":null,()=>deleteDoc(doc(db,"requests",r.id)).catch(()=>{}))})}
+function view(n){SC.forEach(s=>$("s-"+s).classList.toggle("hide",s!==n));window.scrollTo(0,0)}
+function rec(p){
+ $("rec-"+p).innerHTML="<button type='button' class='btn alt' id='"+p+"rec'>🎤 سجّل رسالة صوتية</button><p class='err' id='"+p+"err'></p><audio id='"+p+"aud' controls class='hide'></audio><button type='button' class='link hide' id='"+p+"del'>حذف التسجيل</button>";
+ let r=null,ch=[],tm=null,blob=null;const b=$(p+"rec"),er=$(p+"err"),au=$(p+"aud"),dl=$(p+"del");
+ const clear=()=>{blob=null;au.classList.add("hide");dl.classList.add("hide");au.removeAttribute("src");b.textContent="🎤 سجّل رسالة صوتية";er.textContent=""};
+ dl.onclick=clear;
+ b.onclick=()=>{
+  if(r&&r.state==="recording"){r.stop();return}
+  if(!(navigator.mediaDevices&&window.MediaRecorder)){er.textContent="التسجيل الصوتي غير مدعوم في المتصفح ده.";return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+   ch=[];try{r=new MediaRecorder(st,{audioBitsPerSecond:24000})}catch(e){r=new MediaRecorder(st)}
+   r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+   r.onstop=()=>{clearTimeout(tm);st.getTracks().forEach(x=>x.stop());blob=new Blob(ch,{type:r.mimeType||"audio/webm"});au.src=URL.createObjectURL(blob);au.classList.remove("hide");dl.classList.remove("hide");b.textContent="🎤 سجّل من جديد"};
+   r.start();b.textContent="⏹ إيقاف التسجيل (حد أقصى دقيقة)";er.textContent="";
+   tm=setTimeout(()=>{if(r.state==="recording")r.stop()},60000);
+  }).catch(()=>{er.textContent="ما قدرنا نفتح الميكروفون. اسمح للمتصفح باستخدامو من إعدادات الموقع."});
+ };
+ return {clear,get:()=>blob};
+}
+function go(n){
+ if(!user||!profile)return view("login");
+ n=n||"home";let redir=false;
+ if(["book","visit","part"].includes(n)&&!profile.cars.length){$("e-car").textContent="أضف عربتك أولاً عشان تكمل.";n="cars";redir=true}
+ if(n==="home")$("hello").textContent="أهلاً يا "+profile.name;
+ if(n==="cars"){if(!redir)$("e-car").textContent="";drawCars()}
+ if(n==="reqs")drawReqs();
+ if(n==="book"){fillCars("bcar");fillWhen("bdate","btime");$("bnote").value="";$("e-book").textContent="";R.b.clear()}
+ if(n==="visit"){fillCars("vcar");fillWhen("vdate","vtime");$("vplace").value="";$("vnote").value="";$("e-visit").textContent="";$("v-gpsmsg").textContent="";gps=null;R.v.clear()}
+ if(n==="part"){fillCars("pcar");$("pname").value="";$("pnote").value="";$("e-part").textContent=""}
+ view(n);
+}
+async function send(kind,title,car,x,voice){
+ const ref=doc(collection(db,"requests"));let hv=false;
+ if(voice){try{const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(voice)});
+  if(data.length>900000)throw 0;
+  await setDoc(doc(db,"voices",ref.id),{uid:user.uid,data});hv=true}catch(e){}}
+ await setDoc(ref,Object.assign({uid:user.uid,kind,title,car,when:"",place:"",gps:null,note:"",voice:hv,status:"new",price:null,name:profile.name,phone:profile.phone,area:profile.area,createdAt:serverTimestamp()},x));
+ if(voice&&!hv)alert("الطلب اتبعت، لكن التسجيل الصوتي ما اترفع. سجّل أقصر وحاول مرة تانية.");
+}
+async function submit(btn,errId,fn){
+ btn.disabled=true;$(errId).textContent="";
+ try{await fn();go("reqs")}catch(e){$(errId).textContent="ما قدرنا نرسل الطلب. تأكد من الإنترنت وجرّب تاني."}
+ btn.disabled=false;
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.getAttribute("data-go"))});
+$("b-mode").onclick=()=>{signup=!signup;$("su").classList.toggle("hide",!signup);$("b-login").textContent=signup?"إنشاء حساب":"دخول";$("b-mode").textContent=signup?"عندي حساب":"ما عندك حساب؟ سجّل";$("e-login").textContent=""};
+$("b-login").onclick=async()=>{
+ const p=$("phone").value.replace(/\D/g,""),pw=$("pass").value,e=$("e-login");
+ if(!/^0\d{9}$/.test(p)){e.textContent="الرقم لازم يكون 10 أرقام ويبدأ بصفر.";return}
+ if(pw.length<6){e.textContent="كلمة السر لازم 6 أحرف أو أكتر.";return}
+ if(signup){const n=$("name").value.trim(),a=$("area").value.trim();if(!n||!a){e.textContent="اكتب الاسم والحي.";return}pending={name:n,phone:p,area:a,cars:[]}}
+ e.textContent="";
+ try{if(signup)await createUserWithEmailAndPassword(auth,em(p),pw);else await signInWithEmailAndPassword(auth,em(p),pw)}
+ catch(x){pending=null;e.textContent=aerr(x)}
+};
+$("b-addcar").onclick=()=>{const t=$("ctype").value.trim(),m=$("cmodel").value.trim();if(!t||!m){$("e-car").textContent="اكتب النوع والموديل.";return}
+ profile.cars.push({type:t,model:m});saveCars().catch(()=>{});$("ctype").value="";$("cmodel").value="";$("e-car").textContent="";drawCars()};
+$("bdate").onchange=function(){$("e-book").textContent=fri(this.value)?"يوم الجمعة مقفول. اختار يوم تاني.":""};
+$("vdate").onchange=function(){$("e-visit").textContent=fri(this.value)?"يوم الجمعة مقفول. اختار يوم تاني.":""};
+$("b-savebook").onclick=function(){const v=$("bdate").value;if(!v){$("e-book").textContent="اختار اليوم.";return}if(fri(v)){$("e-book").textContent="يوم الجمعة مقفول. اختار يوم تاني.";return}
+ submit(this,"e-book",()=>send("book",$("bsvc").value,$("bcar").value,{when:v+"، "+$("btime").value,note:$("bnote").value.trim()},R.b.get()))};
+$("v-gps").onclick=()=>{const m=$("v-gpsmsg");if(!navigator.geolocation){m.textContent="الموقع غير متاح هنا. اكتب الحي والوصف.";return}m.textContent="جاري تحديد موقعك...";
+ navigator.geolocation.getCurrentPosition(p=>{gps={la:p.coords.latitude,lo:p.coords.longitude};m.textContent="تم تحديد موقعك ✓"},()=>{m.textContent="ما قدرنا نحدد موقعك. اكتب الحي والوصف فوق."},{timeout:10000})};
+$("b-savevisit").onclick=function(){const v=$("vdate").value,pl=$("vplace").value.trim();if(!v){$("e-visit").textContent="اختار اليوم.";return}if(fri(v)){$("e-visit").textContent="يوم الجمعة مقفول. اختار يوم تاني.";return}if(!pl){$("e-visit").textContent="اكتب الحي وأقرب معلم.";return}
+ submit(this,"e-visit",()=>send("visit",$("vsvc").value,$("vcar").value,{when:v+"، "+$("vtime").value,place:pl,gps,note:$("vnote").value.trim()},R.v.get()))};
+$("b-savepart").onclick=function(){const n=$("pname").value.trim();if(!n){$("e-part").textContent="اكتب اسم القطعة.";return}
+ submit(this,"e-part",()=>send("part",n,$("pcar").value,{note:$("pcond").value+($("pnote").value.trim()?" | "+$("pnote").value.trim():"")},null))};
+$("b-copy").onclick=function(){const b=this;try{navigator.clipboard.writeText("1948502").then(()=>{b.textContent="تم النسخ"},()=>{b.textContent="الرقم: 1948502"})}catch(e){b.textContent="الرقم: 1948502"}};
+$("b-logout").onclick=()=>signOut(auth);
+R.b=rec("b");R.v=rec("v");
+onAuthStateChanged(auth,async u=>{
+ if(unsub){unsub();unsub=null}
+ user=u;profile=null;reqs=[];
+ if(!u){view("login");return}
+ try{
+  const ref=doc(db,"users",u.uid),s=await getDoc(ref);
+  if(s.exists())profile=s.data();
+  else{profile=pending||{name:"",phone:u.email.split("@")[0],area:"",cars:[]};await setDoc(ref,profile)}
+  pending=null;profile.cars=profile.cars||[];
+  unsub=onSnapshot(query(collection(db,"requests"),where("uid","==",u.uid)),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));if(!$("s-reqs").classList.contains("hide"))drawReqs()},()=>{});
+  go("home");
+ }catch(e){view("login");$("e-login").textContent="ما قدرنا نحمّل بياناتك. تأكد من الإنترنت ومن قواعد Firestore."}
+});
+</script>
+</body>
+</html>

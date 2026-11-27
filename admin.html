@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة إدارة مركز الديبي</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F7FA;--card:#fff;--ink:#14202B;--mute:#64727F;--line:#E1E6EB;--pri:#1457B8;--onpri:#fff;--tint:#E8F0FC;--err:#B3261E;--ok:#16794C;--okbg:#E3F4EB;--warn:#8A5A00;--warnbg:#FDF1D8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1720;--card:#18232F;--ink:#E9EEF3;--mute:#8FA0AF;--line:#27374A;--pri:#5B9BFF;--onpri:#0B1A33;--tint:#1B2C45;--err:#F2B8B5;--ok:#7AD9A8;--okbg:#14352A;--warn:#F0C674;--warnbg:#3A2E12}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1720;--card:#18232F;--ink:#E9EEF3;--mute:#8FA0AF;--line:#27374A;--pri:#5B9BFF;--onpri:#0B1A33;--tint:#1B2C45;--err:#F2B8B5;--ok:#7AD9A8;--okbg:#14352A;--warn:#F0C674;--warnbg:#3A2E12}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Tajawal",Tahoma,Arial,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:20px 20px 40px}
+.brand{font-weight:800;font-size:18px;line-height:1.4}
+.brand small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:16px 0 0;line-height:1.6}
+.tabs{display:flex;gap:8px;margin:20px 0 14px}
+.tab,.chip{border:0;border-radius:999px;padding:9px 18px;background:var(--card);color:var(--ink);font:inherit;font-weight:500;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line);white-space:nowrap}
+.tab.on,.chip.on{background:var(--pri);color:var(--onpri);box-shadow:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.card{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);padding:16px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.top b{font-size:18px;line-height:1.4}
+.badge{font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--pri);white-space:nowrap}
+.badge.paid,.badge.done{background:var(--okbg);color:var(--ok)}
+.badge.priced{background:var(--warnbg);color:var(--warn)}
+.badge.rejected{background:var(--line);color:var(--mute)}
+.ln{color:var(--mute);font-size:15px;margin:4px 0 0}
+.who{margin:10px 0 0;font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acts a{text-decoration:none;padding:8px 14px;border-radius:10px;background:var(--tint);color:var(--pri);font-weight:500;font-size:15px}
+input{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;margin-top:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.btn{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:var(--pri);color:var(--onpri);font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.link{background:none;border:0;color:var(--err);font:inherit;padding:10px 0 0;cursor:pointer}
+.money{margin:12px 0 0;font-weight:500}
+.empty{color:var(--mute);padding:18px 0;text-align:center}
+.btn.alt{background:var(--tint);color:var(--pri)}
+.errl{color:var(--err);font-size:15px;margin:8px 0 0}
+audio{width:100%;margin-top:12px}
+label{display:block;font-weight:500;margin:18px 0 6px}
+h2{font-size:26px;margin:26px 0 4px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="brand">لوحة الإدارة<small>مركز الديبي لخدمات السيارات</small></div>
+
+<section id="s-login" class="hide">
+<h2>دخول الإدارة</h2>
+<label for="em">الإيميل</label><input id="em" type="email" dir="ltr" autocomplete="username">
+<label for="pw">كلمة السر</label><input id="pw" type="password" dir="ltr" autocomplete="current-password">
+<p class="errl" id="e-login"></p><button class="btn" id="b-login">دخول</button>
+</section>
+
+<section id="s-main" class="hide">
+<div class="tabs"><button class="tab on" id="t-reqs">الطلبات</button><button class="tab" id="t-cust">العملاء</button><button class="tab" id="b-out">خروج</button></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+</section>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,updateDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({
+  apiKey:"AIzaSyAVmxvUNINqbtRD7rmPpNEpEsr06xTDrDM",
+  authDomain:"aldibi-workshop-299df.firebaseapp.com",
+  projectId:"aldibi-workshop-299df",
+  storageBucket:"aldibi-workshop-299df.firebasestorage.app",
+  messagingSenderId:"276467931586",
+  appId:"1:276467931586:web:35e580f9db8f836ac6de5b"
+});
+const auth=getAuth(app),db=getFirestore(app,"aldibi");
+const $=i=>document.getElementById(i);
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const KIND={book:["📅","حجز"],visit:["🏠","خدمة في البيت"],part:["🔧","طلب قطعة"]};
+const ST={new:"جديد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
+const CH=[["new","جديد"],["active","شغّال"],["end","منتهي"]];
+const grp=r=>r.status==="new"?"new":(r.status==="done"||r.status==="rejected")?"end":"active";
+const sec=r=>r.createdAt&&r.createdAt.seconds?r.createdAt.seconds:9e9;
+const dep=p=>Math.round(p*0.3);
+const fmt=n=>Number(n).toLocaleString("en")+" جنيه";
+const wa=p=>"https://wa.me/249"+String(p).replace(/^0/,"");
+let reqs=[],unsub=null,tab="reqs",flt="new";
+function setSt(id,st,price){const d={status:st};if(price!=null)d.price=price;updateDoc(doc(db,"requests",id),d).catch(()=>alert("ما قدرنا نحفظ التعديل. تأكد من الإنترنت."))}
+function link(txt,href){const a=mk("a","",txt);a.href=href;if(href.startsWith("https")){a.target="_blank";a.rel="noopener"}return a}
+function contact(box,r){const a=mk("div","acts");a.appendChild(link("📞 اتصال","tel:"+r.phone));a.appendChild(link("واتساب",wa(r.phone)));box.appendChild(a)}
+function card(r){
+ const k=KIND[r.kind]||["",""],el=mk("div","card"),t=mk("div","top");
+ t.appendChild(mk("b","",k[0]+" "+k[1]+": "+r.title));t.appendChild(mk("span","badge "+r.status,ST[r.status]||r.status));el.appendChild(t);
+ el.appendChild(mk("p","who",r.name+" | "+r.car));
+ const l=[];if(r.when)l.push(r.when);if(r.place)l.push(r.place);if(r.area)l.push(r.area);if(l.length)el.appendChild(mk("p","ln",l.join(" | ")));
+ if(r.note)el.appendChild(mk("p","ln",r.note));
+ if(r.gps)el.appendChild(link("📍 افتح الموقع في الخريطة","https://www.google.com/maps?q="+r.gps.la+","+r.gps.lo));
+ if(r.voice){const b=mk("button","btn alt","▶ استمع للرسالة الصوتية");b.onclick=async()=>{b.textContent="جاري التحميل...";try{const s=await getDoc(doc(db,"voices",r.id));if(!s.exists())throw 0;const a=mk("audio");a.controls=true;a.src=s.data().data;b.replaceWith(a);a.play().catch(()=>{})}catch(e){b.textContent="ما قدرنا نحمّل التسجيل"}};el.appendChild(b)}
+ contact(el,r);
+ if(r.status==="new"){
+  const inp=mk("input");inp.type="number";inp.inputMode="numeric";inp.placeholder="قيمة الخدمة بالجنيه";el.appendChild(inp);
+  const m=mk("p","money","");el.appendChild(m);
+  inp.oninput=()=>{m.textContent=inp.value>0?"العربون 30%: "+fmt(dep(inp.value)):""};
+  const b=mk("button","btn","أرسل السعر للزبون");b.onclick=()=>{const v=Number(inp.value);if(!(v>0)){m.textContent="اكتب قيمة الخدمة أولاً.";return}setSt(r.id,"priced",v)};el.appendChild(b);
+  const x=mk("button","link","رفض الطلب");x.onclick=()=>setSt(r.id,"rejected");el.appendChild(x);
+ }else if(r.status==="priced"||r.status==="paid"){
+  el.appendChild(mk("p","money","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
+  const b2=mk("button","btn",r.status==="priced"?"وصل العربون":"تم الشغل");b2.onclick=()=>setSt(r.id,r.status==="priced"?"paid":"done");el.appendChild(b2);
+ }
+ return el;
+}
+function drawCust(box){
+ const m={};reqs.forEach(r=>{const c=m[r.phone]||(m[r.phone]={name:r.name,phone:r.phone,area:r.area,n:0});c.n++});
+ const a=Object.keys(m);if(!a.length)box.appendChild(mk("div","empty","ما في عملاء لسه."));
+ a.forEach(p=>{const c=m[p],el=mk("div","card");el.appendChild(mk("b","",c.name));el.appendChild(mk("p","ln",c.area+" | "+c.phone+" | "+c.n+" طلب"));contact(el,c);box.appendChild(el)});
+}
+function draw(){
+ $("t-reqs").classList.toggle("on",tab==="reqs");$("t-cust").classList.toggle("on",tab==="cust");
+ const ch=$("chips"),box=$("list");ch.textContent="";box.textContent="";
+ if(tab==="cust"){ch.style.display="none";drawCust(box);return}
+ ch.style.display="flex";
+ CH.forEach(c=>{const n=reqs.filter(r=>grp(r)===c[0]).length;const b=mk("button","chip"+(flt===c[0]?" on":""),c[1]+" ("+n+")");b.onclick=()=>{flt=c[0];draw()};ch.appendChild(b)});
+ const rows=reqs.filter(r=>grp(r)===flt);
+ if(!rows.length)box.appendChild(mk("div","empty","ما في طلبات هنا."));
+ rows.forEach(r=>box.appendChild(card(r)));
+}
+$("t-reqs").onclick=()=>{tab="reqs";draw()};
+$("t-cust").onclick=()=>{tab="cust";draw()};
+$("b-out").onclick=()=>signOut(auth);
+$("b-login").onclick=async()=>{
+ const e=$("e-login");e.textContent="";
+ try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
+ catch(x){const c=x.code||"";e.textContent=(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-email")?"الإيميل أو كلمة السر غلط.":c==="auth/network-request-failed"?"تأكد من الإنترنت.":"حصل خطأ ("+c+")."}
+};
+onAuthStateChanged(auth,u=>{
+ if(unsub){unsub();unsub=null}
+ $("s-login").classList.toggle("hide",!!u);$("s-main").classList.toggle("hide",!u);
+ if(!u)return;
+ unsub=onSnapshot(collection(db,"requests"),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));draw()},
+  ()=>{signOut(auth);$("e-login").textContent="الحساب ده ما عندو صلاحية الإدارة، أو قواعد Firestore ما اتنشرت بإيميلك."});
+});
+</script>
+</body>
+</html>
