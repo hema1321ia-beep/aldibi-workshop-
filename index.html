@@ -41,6 +41,10 @@ audio{width:100%;margin-top:10px}
 hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 .toasts{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;pointer-events:none}
 .toast{pointer-events:auto;max-width:480px;margin:0 auto;width:100%;background:var(--pri);color:var(--onpri);padding:12px 16px;border-radius:12px;font-weight:500;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
+.bell{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;z-index:40;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px;line-height:1;box-shadow:inset 0 0 0 1.5px var(--line),0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.bell span{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#D93025;color:#fff;font-size:12px;line-height:20px;font-weight:800}
+.bell .hide{display:none}
+.row.unread{background:var(--tint);box-shadow:inset 0 0 0 2px var(--pri)}
 .hide{display:none}
 </style>
 </head>
@@ -99,6 +103,8 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 
 <section id="s-reqs" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>طلباتي</h2><div id="reqs" style="margin-top:14px"></div></section>
 
+<section id="s-notif" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>الإشعارات</h2><p class="sub">كل الإشعارات الجديدة والقديمة محفوظة هنا.</p><div id="nlist"></div><button class="link" id="b-nclear">مسح كل الإشعارات</button></section>
+
 <section id="s-pay" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>الدفع</h2>
 <p class="sub">بعد ما نرد عليك بالسعر، حوّل العربون (30%) عبر تطبيق بنكك، وبعدها ارفع صورة إشعار التحويل تحت.</p>
 <label>رقم الحساب (بنك الخرطوم)</label><div class="acc" dir="ltr">1948502</div>
@@ -117,6 +123,7 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 </div>
 </section>
 </div>
+<button class="bell hide" id="bell" data-go="notif" aria-label="الإشعارات">🔔<span id="bcount" class="hide">0</span></button>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -132,13 +139,25 @@ const app=initializeApp({
 });
 const auth=getAuth(app),db=getFirestore(app,"aldibi");
 const $=i=>document.getElementById(i);
-const SC=["login","home","cars","book","visit","part","reqs","pay"];
+const SC=["login","home","cars","book","visit","part","reqs","pay","notif"];
 const ST={new:"في انتظار الرد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
 const KL={book:"حجز",visit:"خدمة في البيت",part:"قطعة"};
 let user=null,profile=null,reqs=[],unsub=null,gps=null,pending=null,signup=false,payImg=null;
 const R={};
+let nl=[];
+const fmtT=t=>{const d=new Date(t);return ymd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
+const nkey=()=>"notifs:"+user.uid;
+function loadN(){try{nl=JSON.parse(localStorage.getItem(nkey()))||[]}catch(e){nl=[]}}
+function saveN(){try{localStorage.setItem(nkey(),JSON.stringify(nl))}catch(e){}}
+function bell(){const n=nl.filter(x=>!x.r).length,b=$("bcount");b.textContent=n>99?"99+":n;b.classList.toggle("hide",!n)}
+function logN(m){if(!user)return;nl.unshift({t:Date.now(),m,r:0});nl=nl.slice(0,100);saveN();bell();if(!$("s-notif").classList.contains("hide"))drawN()}
+function drawN(){const b=$("nlist");b.textContent="";if(!nl.length)b.appendChild(mk("div","empty","ما في إشعارات لسه."));
+ nl.forEach(x=>row(b,x.m,fmtT(x.t),null,null)&&0);
+ [...b.children].forEach((el,i)=>{if(nl[i]&&!nl[i].r)el.classList.add("unread")});
+ $("b-nclear").classList.toggle("hide",!nl.length);
+ if(nl.some(x=>!x.r)){nl.forEach(x=>x.r=1);saveN();bell()}}
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.1;o.start();setTimeout(()=>{o.stop();c.close()},180)}catch(e){}try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
-function toast(msg,loud){const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
+function toast(msg,loud){logN(msg);const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
 function stMsg(r){const t=" ("+r.title+")";
  if(r.status==="priced")return "💰 تم تحديد سعر طلبك"+t+": "+fmt(r.price)+"، العربون "+fmt(dep(r.price))+". حوّل العربون وارفع الإشعار من صفحة الدفع.";
  if(r.status==="paid")return "✅ تم تأكيد وصول العربون لطلبك"+t+".";
@@ -172,7 +191,7 @@ function drawReqs(){const b=$("reqs");b.textContent="";if(!reqs.length)b.appendC
  reqs.forEach(r=>{const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");p.push(ST[r.status]||r.status);if(r.receipt&&r.status==="priced")p.push("الإشعار اتبعت ✓ وبنأكد الدفع");if(r.price)p.push("السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price)));
   const act=r.status==="new"?["إلغاء",()=>deleteDoc(doc(db,"requests",r.id)).then(()=>toast("تم إلغاء الطلب")).catch(()=>{})]:(r.status==="priced"&&!r.receipt)?["رفع الإشعار",()=>go("pay",r.id)]:[null,null];
   row(b,KL[r.kind]+": "+r.title+" - "+r.car,p.join(" | "),act[0],act[1])})}
-function view(n){SC.forEach(s=>$("s-"+s).classList.toggle("hide",s!==n));window.scrollTo(0,0)}
+function view(n){SC.forEach(s=>$("s-"+s).classList.toggle("hide",s!==n));$("bell").classList.toggle("hide",n==="login");window.scrollTo(0,0)}
 function fillPay(sel){
  const s=$("payreq"),list=reqs.filter(r=>r.status==="priced"&&!r.receipt);
  s.textContent="";
@@ -216,6 +235,7 @@ function go(n,sel){
  if(n==="cars"){if(!redir)$("e-car").textContent="";drawCars()}
  if(n==="reqs")drawReqs();
  if(n==="pay")fillPay(sel);
+ if(n==="notif")drawN();
  if(n==="book"){fillCars("bcar");fillWhen("bdate","btime");$("bnote").value="";$("e-book").textContent="";R.b.clear()}
  if(n==="visit"){fillCars("vcar");fillWhen("vdate","vtime");$("vplace").value="";$("vnote").value="";$("e-visit").textContent="";$("v-gpsmsg").textContent="";gps=null;R.v.clear()}
  if(n==="part"){fillCars("pcar");$("pname").value="";$("pnote").value="";$("e-part").textContent=""}
@@ -278,16 +298,17 @@ $("b-sendpay").onclick=async function(){
  this.disabled=false;
 };
 $("b-logout").onclick=()=>signOut(auth);
+$("b-nclear").onclick=()=>{if(confirm("تمسح كل الإشعارات؟")){nl=[];saveN();bell();drawN()}};
 R.b=rec("b");R.v=rec("v");
 onAuthStateChanged(auth,async u=>{
  if(unsub){unsub();unsub=null}
  user=u;profile=null;reqs=[];
- if(!u){view("login");return}
+ if(!u){nl=[];view("login");return}
  try{
   const ref=doc(db,"users",u.uid),s=await getDoc(ref);
   if(s.exists())profile=s.data();
   else{profile=pending||{name:"",phone:u.email.split("@")[0],area:"",cars:[]};await setDoc(ref,profile)}
-  pending=null;profile.cars=profile.cars||[];
+  pending=null;profile.cars=profile.cars||[];loadN();bell();
   unsub=onSnapshot(query(collection(db,"requests"),where("uid","==",u.uid)),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));notify();if(!$("s-reqs").classList.contains("hide"))drawReqs()},()=>{});
   go("home");
  }catch(e){view("login");$("e-login").textContent="ما قدرنا نحمّل بياناتك. تأكد من الإنترنت ومن قواعد Firestore."}
