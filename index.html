@@ -156,8 +156,12 @@ function drawN(){const b=$("nlist");b.textContent="";if(!nl.length)b.appendChild
  [...b.children].forEach((el,i)=>{if(nl[i]&&!nl[i].r)el.classList.add("unread")});
  $("b-nclear").classList.toggle("hide",!nl.length);
  if(nl.some(x=>!x.r)){nl.forEach(x=>x.r=1);saveN();bell()}}
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.1;o.start();setTimeout(()=>{o.stop();c.close()},180)}catch(e){}try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
-function toast(msg,loud){logN(msg);const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
+let ac=null;
+function unlockAudio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}}
+["pointerdown","touchstart","click","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+function tone(f,t0,d){const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t0;o.type="sine";o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(0.6,n+0.02);g.gain.exponentialRampToValueAtTime(0.0001,n+d);o.start(n);o.stop(n+d+0.05)}
+function beep(){try{unlockAudio();if(ac){tone(880,0,.25);tone(1175,.2,.4)}}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function toast(msg,loud){logN(msg);const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);beep()}
 function stMsg(r){const t=" ("+r.title+")";
  if(r.status==="priced")return "💰 تم تحديد سعر طلبك"+t+": "+fmt(r.price)+"، العربون "+fmt(dep(r.price))+". حوّل العربون وارفع الإشعار من صفحة الدفع.";
  if(r.status==="paid")return "✅ تم تأكيد وصول العربون لطلبك"+t+".";
