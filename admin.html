@@ -17,7 +17,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Tajawal",Taho
 .brand{font-weight:800;font-size:18px;line-height:1.4}
 .brand small{display:block;font-weight:400;color:var(--mute);font-size:14px}
 .note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:16px 0 0;line-height:1.6}
-.tabs{display:flex;gap:8px;margin:20px 0 14px}
+.tabs{display:flex;gap:8px;margin:20px 0 14px;overflow-x:auto}
+.card.unread{background:var(--tint);box-shadow:inset 0 0 0 2px var(--pri)}
 .tab,.chip{border:0;border-radius:999px;padding:9px 18px;background:var(--card);color:var(--ink);font:inherit;font-weight:500;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line);white-space:nowrap}
 .tab.on,.chip.on{background:var(--pri);color:var(--onpri);box-shadow:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
@@ -63,7 +64,7 @@ h2{font-size:26px;margin:26px 0 4px;font-weight:800}
 </section>
 
 <section id="s-main" class="hide">
-<div class="tabs"><button class="tab on" id="t-reqs">الطلبات</button><button class="tab" id="t-cust">العملاء</button><button class="tab" id="b-out">خروج</button></div>
+<div class="tabs"><button class="tab on" id="t-reqs">الطلبات</button><button class="tab" id="t-cust">العملاء</button><button class="tab" id="t-nt">🔔 الإشعارات</button><button class="tab" id="b-out">خروج</button></div>
 <div class="chips" id="chips"></div>
 <div id="list"></div>
 </section>
@@ -93,8 +94,21 @@ const dep=p=>Math.round(p*0.3);
 const fmt=n=>Number(n).toLocaleString("en")+" جنيه";
 const wa=p=>"https://wa.me/249"+String(p).replace(/^0/,"");
 let reqs=[],unsub=null,tab="reqs",flt="new";
+let nl=[];
+const ymd=x=>x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2);
+const fmtT=t=>{const d=new Date(t);return ymd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
+function loadN(){try{nl=JSON.parse(localStorage.getItem("adm-notifs"))||[]}catch(e){nl=[]}}
+function saveN(){try{localStorage.setItem("adm-notifs",JSON.stringify(nl))}catch(e){}}
+function tabLbl(){const n=nl.filter(x=>!x.r).length;$("t-nt").textContent="🔔 الإشعارات"+(n?" ("+n+")":"")}
+function logN(m){nl.unshift({t:Date.now(),m,r:0});nl=nl.slice(0,100);saveN();tabLbl();if(tab==="notif")draw()}
+function drawN(box){
+ if(!nl.length)box.appendChild(mk("div","empty","ما في إشعارات لسه."));
+ nl.forEach(x=>{const el=mk("div","card"+(x.r?"":" unread"));el.appendChild(mk("b","",x.m));el.appendChild(mk("p","ln",fmtT(x.t)));box.appendChild(el)});
+ if(nl.length){const c=mk("button","link","مسح كل الإشعارات");c.onclick=()=>{if(confirm("تمسح كل الإشعارات؟")){nl=[];saveN();draw()}};box.appendChild(c)}
+ if(nl.some(x=>!x.r)){nl.forEach(x=>x.r=1);saveN()}
+ tabLbl()}
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.1;o.start();setTimeout(()=>{o.stop();c.close()},180)}catch(e){}try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
-function toast(msg,loud){const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
+function toast(msg,loud){logN(msg);const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
 function notify(){const key="adm-seen";let seen=null;try{seen=JSON.parse(localStorage.getItem(key))}catch(e){}
  const cur={};
  reqs.forEach(r=>{cur[r.id]={rc:!!r.receipt,n:r.name,t:r.title};if(!seen)return;const o=seen[r.id];
@@ -148,9 +162,10 @@ function drawCust(box){
  a.forEach(p=>{const c=m[p],el=mk("div","card");el.appendChild(mk("b","",c.name));el.appendChild(mk("p","ln",c.area+" | "+c.phone+" | "+c.n+" طلب"));contact(el,c);box.appendChild(el)});
 }
 function draw(){
- $("t-reqs").classList.toggle("on",tab==="reqs");$("t-cust").classList.toggle("on",tab==="cust");
+ $("t-reqs").classList.toggle("on",tab==="reqs");$("t-cust").classList.toggle("on",tab==="cust");$("t-nt").classList.toggle("on",tab==="notif");tabLbl();
  const ch=$("chips"),box=$("list");ch.textContent="";box.textContent="";
  if(tab==="cust"){ch.style.display="none";drawCust(box);return}
+ if(tab==="notif"){ch.style.display="none";drawN(box);return}
  ch.style.display="flex";
  CH.forEach(c=>{const n=reqs.filter(r=>grp(r)===c[0]).length;const b=mk("button","chip"+(flt===c[0]?" on":""),c[1]+" ("+n+")");b.onclick=()=>{flt=c[0];draw()};ch.appendChild(b)});
  const rows=reqs.filter(r=>grp(r)===flt);
@@ -159,6 +174,7 @@ function draw(){
 }
 $("t-reqs").onclick=()=>{tab="reqs";draw()};
 $("t-cust").onclick=()=>{tab="cust";draw()};
+$("t-nt").onclick=()=>{tab="notif";draw()};
 $("b-out").onclick=()=>signOut(auth);
 $("b-login").onclick=async()=>{
  const e=$("e-login");e.textContent="";
@@ -168,7 +184,8 @@ $("b-login").onclick=async()=>{
 onAuthStateChanged(auth,u=>{
  if(unsub){unsub();unsub=null}
  $("s-login").classList.toggle("hide",!!u);$("s-main").classList.toggle("hide",!u);
- if(!u)return;
+ if(!u){nl=[];return}
+ loadN();tabLbl();
  unsub=onSnapshot(collection(db,"requests"),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));notify();draw()},
   ()=>{signOut(auth);$("e-login").textContent="الحساب ده ما عندو صلاحية الإدارة، أو قواعد Firestore ما اتنشرت بإيميلك."});
 });
