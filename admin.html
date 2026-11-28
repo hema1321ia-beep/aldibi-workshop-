@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Tajawal",Taho
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .top b{font-size:18px;line-height:1.4}
 .badge{font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--pri);white-space:nowrap}
-.badge.paid,.badge.done{background:var(--okbg);color:var(--ok)}
+.badge.paid,.badge.done,.badge.ready{background:var(--okbg);color:var(--ok)}
 .badge.priced{background:var(--warnbg);color:var(--warn)}
 .badge.rejected{background:var(--line);color:var(--mute)}
 .ln{color:var(--mute);font-size:15px;margin:4px 0 0}
@@ -73,7 +73,7 @@ h2{font-size:26px;margin:26px 0 4px;font-weight:800}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,updateDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,updateDoc,collection,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({
   apiKey:"AIzaSyAVmxvUNINqbtRD7rmPpNEpEsr06xTDrDM",
   authDomain:"aldibi-workshop-299df.firebaseapp.com",
@@ -86,7 +86,7 @@ const auth=getAuth(app),db=getFirestore(app,"aldibi");
 const $=i=>document.getElementById(i);
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KIND={book:["📅","حجز"],visit:["🏠","خدمة في البيت"],part:["🔧","طلب قطعة"]};
-const ST={new:"جديد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
+const ST={new:"جديد",priced:"بانتظار العربون",paid:"العربون وصل",working:"جاري الشغل",ready:"جاهزة للاستلام",done:"تم",rejected:"مرفوض"};
 const CH=[["new","جديد"],["active","شغّال"],["end","منتهي"]];
 const grp=r=>r.status==="new"?"new":(r.status==="done"||r.status==="rejected")?"end":"active";
 const sec=r=>r.createdAt&&r.createdAt.seconds?r.createdAt.seconds:9e9;
@@ -153,10 +153,15 @@ function card(r){
   inp.oninput=()=>{m.textContent=inp.value>0?"العربون 30%: "+fmt(dep(inp.value)):""};
   const b=mk("button","btn","أرسل السعر للزبون");b.onclick=()=>{const v=Number(inp.value);if(!(v>0)){m.textContent="اكتب قيمة الخدمة أولاً.";return}setSt(r.id,"priced",v,"✓ تم إرسال السعر للزبون")};el.appendChild(b);
   const x=mk("button","link","رفض الطلب");x.onclick=()=>setSt(r.id,"rejected",null,"تم رفض الطلب");el.appendChild(x);
- }else if(r.status==="priced"||r.status==="paid"){
+ }else if(["priced","paid","working","ready"].includes(r.status)){
   el.appendChild(mk("p","money","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
   receipt(el,r);
-  const b2=mk("button","btn",r.status==="priced"?"تأكيد الدفع (وصل العربون)":"تم الشغل");b2.onclick=()=>setSt(r.id,r.status==="priced"?"paid":"done",null,r.status==="priced"?"✓ تم تأكيد الدفع، والزبون بيتبلغ":"✓ تم تسجيل إنهاء الشغل");el.appendChild(b2);
+  const NX={priced:["paid","تأكيد الدفع (وصل العربون)","✓ تم تأكيد الدفع، والزبون بيتبلغ"],paid:["working","بدء الشغل","✓ تم تسجيل بدء الشغل، والزبون بيتبلغ"],working:["ready","العربة جاهزة للاستلام","✓ تم تسجيل الجاهزية، والزبون بيتبلغ"],ready:["done","تم التسليم","✓ تم تسجيل التسليم"]}[r.status];
+  const ni=mk("input");ni.placeholder="ملاحظة للزبون (مثلاً: الفحص انتهى، ننتظر القطعة)";ni.value=r.wnote||"";el.appendChild(ni);
+  const nb=mk("button","btn alt","حفظ الملاحظة وإبلاغ الزبون");
+  nb.onclick=()=>{const v=ni.value.trim();updateDoc(doc(db,"requests",r.id),{wnote:v,upd:serverTimestamp()}).then(()=>toast(v?"✓ تم حفظ الملاحظة، والزبون بيتبلغ":"تم مسح الملاحظة")).catch(()=>alert("ما قدرنا نحفظ الملاحظة. تأكد من الإنترنت."))};
+  el.appendChild(nb);
+  const b2=mk("button","btn",NX[1]);b2.onclick=()=>setSt(r.id,NX[0],null,NX[2]);el.appendChild(b2);
  }
  return el;
 }
