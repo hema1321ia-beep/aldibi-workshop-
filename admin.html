@@ -45,6 +45,8 @@ audio{width:100%;margin-top:12px}
 .rcpt{display:block;max-width:100%;max-height:360px;margin:12px auto 0;border-radius:12px;box-shadow:0 0 0 1.5px var(--line);cursor:zoom-in}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}
 .zoom img{max-width:100%;max-height:100%;object-fit:contain}
+.toasts{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;pointer-events:none}
+.toast{pointer-events:auto;max-width:480px;margin:0 auto;width:100%;background:var(--pri);color:var(--onpri);padding:12px 16px;border-radius:12px;font-weight:500;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 label{display:block;font-weight:500;margin:18px 0 6px}
 h2{font-size:26px;margin:26px 0 4px;font-weight:800}
 </style>
@@ -66,6 +68,7 @@ h2{font-size:26px;margin:26px 0 4px;font-weight:800}
 <div id="list"></div>
 </section>
 </div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -90,7 +93,16 @@ const dep=p=>Math.round(p*0.3);
 const fmt=n=>Number(n).toLocaleString("en")+" جنيه";
 const wa=p=>"https://wa.me/249"+String(p).replace(/^0/,"");
 let reqs=[],unsub=null,tab="reqs",flt="new";
-function setSt(id,st,price){const d={status:st};if(price!=null)d.price=price;updateDoc(doc(db,"requests",id),d).catch(()=>alert("ما قدرنا نحفظ التعديل. تأكد من الإنترنت."))}
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.1;o.start();setTimeout(()=>{o.stop();c.close()},180)}catch(e){}try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
+function toast(msg,loud){const t=mk("div","toast",msg);t.onclick=()=>t.remove();$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000);if(loud)beep()}
+function notify(){const key="adm-seen";let seen=null;try{seen=JSON.parse(localStorage.getItem(key))}catch(e){}
+ const cur={};
+ reqs.forEach(r=>{cur[r.id]={rc:!!r.receipt,n:r.name,t:r.title};if(!seen)return;const o=seen[r.id];
+  if(!o)toast("🆕 طلب جديد من "+r.name+": "+r.title,true);
+  else if(r.receipt&&!o.rc)toast("🧾 وصل إشعار تحويل من "+r.name+" ("+r.title+")",true)});
+ if(seen)Object.keys(seen).forEach(id=>{if(!cur[id])toast("🗑 الزبون "+seen[id].n+" ألغى طلب: "+seen[id].t)});
+ try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){}}
+function setSt(id,st,price,msg){const d={status:st};if(price!=null)d.price=price;updateDoc(doc(db,"requests",id),d).then(()=>{if(msg)toast(msg)}).catch(()=>alert("ما قدرنا نحفظ التعديل. تأكد من الإنترنت."))}
 function link(txt,href){const a=mk("a","",txt);a.href=href;if(href.startsWith("https")){a.target="_blank";a.rel="noopener"}return a}
 function contact(box,r){const a=mk("div","acts");a.appendChild(link("📞 اتصال","tel:"+r.phone));a.appendChild(link("واتساب",wa(r.phone)));box.appendChild(a)}
 function zoom(src){const o=mk("div","zoom"),i=mk("img");i.src=src;i.alt="إشعار التحويل";o.appendChild(i);o.onclick=()=>o.remove();document.body.appendChild(o)}
@@ -121,12 +133,12 @@ function card(r){
   const inp=mk("input");inp.type="number";inp.inputMode="numeric";inp.placeholder="قيمة الخدمة بالجنيه";el.appendChild(inp);
   const m=mk("p","money","");el.appendChild(m);
   inp.oninput=()=>{m.textContent=inp.value>0?"العربون 30%: "+fmt(dep(inp.value)):""};
-  const b=mk("button","btn","أرسل السعر للزبون");b.onclick=()=>{const v=Number(inp.value);if(!(v>0)){m.textContent="اكتب قيمة الخدمة أولاً.";return}setSt(r.id,"priced",v)};el.appendChild(b);
-  const x=mk("button","link","رفض الطلب");x.onclick=()=>setSt(r.id,"rejected");el.appendChild(x);
+  const b=mk("button","btn","أرسل السعر للزبون");b.onclick=()=>{const v=Number(inp.value);if(!(v>0)){m.textContent="اكتب قيمة الخدمة أولاً.";return}setSt(r.id,"priced",v,"✓ تم إرسال السعر للزبون")};el.appendChild(b);
+  const x=mk("button","link","رفض الطلب");x.onclick=()=>setSt(r.id,"rejected",null,"تم رفض الطلب");el.appendChild(x);
  }else if(r.status==="priced"||r.status==="paid"){
   el.appendChild(mk("p","money","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
   receipt(el,r);
-  const b2=mk("button","btn",r.status==="priced"?"تأكيد الدفع (وصل العربون)":"تم الشغل");b2.onclick=()=>setSt(r.id,r.status==="priced"?"paid":"done");el.appendChild(b2);
+  const b2=mk("button","btn",r.status==="priced"?"تأكيد الدفع (وصل العربون)":"تم الشغل");b2.onclick=()=>setSt(r.id,r.status==="priced"?"paid":"done",null,r.status==="priced"?"✓ تم تأكيد الدفع، والزبون بيتبلغ":"✓ تم تسجيل إنهاء الشغل");el.appendChild(b2);
  }
  return el;
 }
@@ -157,7 +169,7 @@ onAuthStateChanged(auth,u=>{
  if(unsub){unsub();unsub=null}
  $("s-login").classList.toggle("hide",!!u);$("s-main").classList.toggle("hide",!u);
  if(!u)return;
- unsub=onSnapshot(collection(db,"requests"),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));draw()},
+ unsub=onSnapshot(collection(db,"requests"),sn=>{reqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>sec(b)-sec(a));notify();draw()},
   ()=>{signOut(auth);$("e-login").textContent="الحساب ده ما عندو صلاحية الإدارة، أو قواعد Firestore ما اتنشرت بإيميلك."});
 });
 </script>
