@@ -39,6 +39,19 @@ input,select,textarea{width:100%;padding:15px;border:1.5px solid var(--line);bor
 audio{width:100%;margin-top:10px}
 .prev{display:block;max-width:100%;max-height:320px;margin-top:12px;border-radius:12px;box-shadow:0 0 0 1.5px var(--line)}
 hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
+.req{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);padding:14px 16px;margin-bottom:12px}
+.req>b,.req>span{display:block}
+.req>span{color:var(--mute);font-size:15px}
+.trk{display:flex;gap:4px;margin:12px 0 6px}
+.trk i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.trk i.on{background:var(--pri)}
+.stg{font-weight:800;font-size:15px;margin-bottom:6px}
+.wn{background:var(--tint);border-radius:10px;padding:10px 12px;margin-top:10px}
+.wn b{display:block;font-size:15px}
+.wn span{display:block}
+.racts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mini{border:0;border-radius:10px;padding:8px 14px;background:var(--tint);color:var(--pri);font:inherit;font-weight:500;font-size:15px;text-decoration:none;cursor:pointer}
+.mini.pri{background:var(--pri);color:var(--onpri)}
 .toasts{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;pointer-events:none}
 .toast{pointer-events:auto;max-width:480px;margin:0 auto;width:100%;background:var(--pri);color:var(--onpri);padding:12px 16px;border-radius:12px;font-weight:500;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 .bell{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;z-index:40;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px;line-height:1;box-shadow:inset 0 0 0 1.5px var(--line),0 2px 8px rgba(0,0,0,.12);cursor:pointer}
@@ -140,7 +153,9 @@ const app=initializeApp({
 const auth=getAuth(app),db=getFirestore(app,"aldibi");
 const $=i=>document.getElementById(i);
 const SC=["login","home","cars","book","visit","part","reqs","pay","notif"];
-const ST={new:"في انتظار الرد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
+const ST={new:"في انتظار الرد",priced:"بانتظار العربون",paid:"العربون وصل",working:"جاري الشغل",ready:"جاهزة للاستلام",done:"تم",rejected:"مرفوض"};
+const STEPS=["new","priced","paid","working","ready","done"];
+const WA="249912120707";
 const KL={book:"حجز",visit:"خدمة في البيت",part:"قطعة"};
 let user=null,profile=null,reqs=[],unsub=null,gps=null,pending=null,signup=false,payImg=null;
 const R={};
@@ -165,11 +180,13 @@ function toast(msg,loud){logN(msg);const t=mk("div","toast",msg);t.onclick=()=>t
 function stMsg(r){const t=" ("+r.title+")";
  if(r.status==="priced")return "💰 تم تحديد سعر طلبك"+t+": "+fmt(r.price)+"، العربون "+fmt(dep(r.price))+". حوّل العربون وارفع الإشعار من صفحة الدفع.";
  if(r.status==="paid")return "✅ تم تأكيد وصول العربون لطلبك"+t+".";
+ if(r.status==="working")return "🔧 بدأ الشغل في طلبك"+t+".";
+ if(r.status==="ready")return "🚗 طلبك"+t+" جاهز للاستلام.";
  if(r.status==="done")return "🎉 تم تنفيذ طلبك"+t+". شكراً ليك.";
  if(r.status==="rejected")return "❌ تم رفض طلبك"+t+".";
  return ""}
 function notify(){if(!user)return;const key="seen:"+user.uid;let seen=null;try{seen=JSON.parse(localStorage.getItem(key))}catch(e){}
- const cur={};reqs.forEach(r=>{cur[r.id]=r.status;const m=seen&&seen[r.id]&&seen[r.id]!==r.status?stMsg(r):"";if(m)toast(m,true)});
+ const cur={};reqs.forEach(r=>{cur[r.id]=r.status+"|"+(r.wnote||"");const o=seen?seen[r.id]:null;let m="";if(o){const k=o.indexOf("|"),os=k<0?o:o.slice(0,k),on=k<0?null:o.slice(k+1);if(os!==r.status)m=stMsg(r);else if(on!==null&&on!==(r.wnote||"")&&r.wnote)m="📝 ملاحظة من الورشة على طلبك ("+r.title+"): "+r.wnote}if(m)toast(m,true)});
  try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){}}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const fri=v=>new Date(v+"T12:00:00").getDay()===5;
@@ -191,10 +208,23 @@ function fillWhen(d,t){const n=new Date();$(d).min=ymd(n);$(d).value=ymd(new Dat
 function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button",lab==="رفع الإشعار"?"pri":"",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
 const saveCars=()=>setDoc(doc(db,"users",user.uid),{cars:profile.cars},{merge:true});
 function drawCars(){const b=$("cars");b.textContent="";if(!profile.cars.length)b.appendChild(mk("div","empty","لسه ما أضفت عربة."));profile.cars.forEach((x,i)=>row(b,x.type,x.model,"حذف",()=>{profile.cars.splice(i,1);saveCars().catch(()=>{});drawCars()}))}
-function drawReqs(){const b=$("reqs");b.textContent="";if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
- reqs.forEach(r=>{const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");p.push(ST[r.status]||r.status);if(r.receipt&&r.status==="priced")p.push("الإشعار اتبعت ✓ وبنأكد الدفع");if(r.price)p.push("السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price)));
-  const act=r.status==="new"?["إلغاء",()=>deleteDoc(doc(db,"requests",r.id)).then(()=>toast("تم إلغاء الطلب")).catch(()=>{})]:(r.status==="priced"&&!r.receipt)?["رفع الإشعار",()=>go("pay",r.id)]:[null,null];
-  row(b,KL[r.kind]+": "+r.title+" - "+r.car,p.join(" | "),act[0],act[1])})}
+function drawReqs(){const b=$("reqs");b.textContent="";
+ if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
+ reqs.forEach(r=>{
+  const el=mk("div","req");
+  el.appendChild(mk("b","",KL[r.kind]+": "+r.title+" - "+r.car));
+  const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");
+  if(p.length)el.appendChild(mk("span","",p.join(" | ")));
+  if(r.status==="rejected")el.appendChild(mk("div","stg",ST.rejected));
+  else{const i=Math.max(0,STEPS.indexOf(r.status)),t=mk("div","trk");STEPS.forEach((x,k)=>t.appendChild(mk("i",k<=i?"on":"")));el.appendChild(t);el.appendChild(mk("div","stg","المرحلة "+(i+1)+" من "+STEPS.length+": "+(ST[r.status]||r.status)))}
+  if(r.price)el.appendChild(mk("span","","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
+  if(r.receipt&&r.status==="priced")el.appendChild(mk("span","","الإشعار اتبعت ✓ وبنأكد الدفع"));
+  if(r.wnote){const n=mk("div","wn");n.appendChild(mk("b","","📝 ملاحظة من الورشة"));n.appendChild(mk("span","",r.wnote));el.appendChild(n)}
+  const a=mk("div","racts");
+  if(r.status==="new"){const x=mk("button","mini","إلغاء الطلب");x.onclick=()=>deleteDoc(doc(db,"requests",r.id)).then(()=>toast("تم إلغاء الطلب")).catch(()=>{});a.appendChild(x)}
+  if(r.status==="priced"&&!r.receipt){const x=mk("button","mini pri","رفع الإشعار");x.onclick=()=>go("pay",r.id);a.appendChild(x)}
+  const w=mk("a","mini","💬 واتساب الورشة");w.href="https://wa.me/"+WA+"?text="+encodeURIComponent("السلام عليكم، بخصوص طلبي: "+KL[r.kind]+" - "+r.title+" ("+r.car+")"+(r.when?"، موعد: "+r.when:""));w.target="_blank";w.rel="noopener";a.appendChild(w);
+  el.appendChild(a);b.appendChild(el)})}
 function view(n){SC.forEach(s=>$("s-"+s).classList.toggle("hide",s!==n));$("bell").classList.toggle("hide",n==="login");window.scrollTo(0,0)}
 function fillPay(sel){
  const s=$("payreq"),list=reqs.filter(r=>r.status==="priced"&&!r.receipt);
