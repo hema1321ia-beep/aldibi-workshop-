@@ -21,6 +21,7 @@ label{display:block;font-weight:500;margin:20px 0 8px}
 input,select,textarea{width:100%;padding:15px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .btn{display:block;width:100%;margin-top:28px;padding:16px;border:0;border-radius:12px;background:var(--pri);color:var(--onpri);font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.btn:disabled{opacity:.6}
 .btn.alt{background:var(--tint);color:var(--pri);margin-top:12px}
 .link{background:none;border:0;color:var(--mute);font:inherit;padding:8px 0;cursor:pointer}
 .back{color:var(--pri);font-weight:500;margin-top:14px}
@@ -31,10 +32,13 @@ input,select,textarea{width:100%;padding:15px;border:1.5px solid var(--line);bor
 .row{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .row b{display:block}.row span{color:var(--mute);font-size:15px}
 .row button{background:none;border:0;color:var(--err);font:inherit;font-size:15px;cursor:pointer}
+.row button.pri{color:var(--pri);font-weight:800}
 .empty{color:var(--mute);padding:10px 0}
 .err{color:var(--err);font-size:15px;margin:8px 0 0}
 .acc{font-size:32px;font-weight:800;letter-spacing:2px;text-align:right;margin:4px 0 0}
 audio{width:100%;margin-top:10px}
+.prev{display:block;max-width:100%;max-height:320px;margin-top:12px;border-radius:12px;box-shadow:0 0 0 1.5px var(--line)}
+hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 .hide{display:none}
 </style>
 </head>
@@ -94,15 +98,27 @@ audio{width:100%;margin-top:10px}
 <section id="s-reqs" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>طلباتي</h2><div id="reqs" style="margin-top:14px"></div></section>
 
 <section id="s-pay" class="hide"><button class="link back" data-go="home">→ رجوع</button><h2>الدفع</h2>
-<p class="sub">بعد ما نرد عليك بالسعر، حوّل العربون (30%) عبر تطبيق بنكك، وبنأكد طلبك.</p>
+<p class="sub">بعد ما نرد عليك بالسعر، حوّل العربون (30%) عبر تطبيق بنكك، وبعدها ارفع صورة إشعار التحويل تحت.</p>
 <label>رقم الحساب (بنك الخرطوم)</label><div class="acc" dir="ltr">1948502</div>
 <p class="sub" style="margin-top:6px">باسم: ابراهيم احمد محمد موسى</p>
-<button class="btn" id="b-copy">نسخ رقم الحساب</button></section>
+<button class="btn" id="b-copy">نسخ رقم الحساب</button>
+<hr class="sep">
+<h2 style="font-size:22px">إرسال إشعار التحويل</h2>
+<p class="empty" id="paynone">ما عندك طلب بانتظار العربون. لما نرد عليك بالسعر بيظهر هنا.</p>
+<div id="payform" class="hide">
+<label for="payreq">الطلب المدفوع عنو</label><select id="payreq"></select>
+<label for="payfile">صورة (سكرين شوت) إشعار التحويل</label>
+<input id="payfile" type="file" accept="image/*">
+<img id="payprev" class="prev hide" alt="معاينة الإشعار">
+<p class="err" id="e-pay"></p>
+<button class="btn" id="b-sendpay">إرسال الإشعار للإدارة</button>
+</div>
+</section>
 </div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({
   apiKey:"AIzaSyAVmxvUNINqbtRD7rmPpNEpEsr06xTDrDM",
   authDomain:"aldibi-workshop-299df.firebaseapp.com",
@@ -116,7 +132,7 @@ const $=i=>document.getElementById(i);
 const SC=["login","home","cars","book","visit","part","reqs","pay"];
 const ST={new:"في انتظار الرد",priced:"بانتظار العربون",paid:"العربون وصل",done:"تم",rejected:"مرفوض"};
 const KL={book:"حجز",visit:"خدمة في البيت",part:"قطعة"};
-let user=null,profile=null,reqs=[],unsub=null,gps=null,pending=null,signup=false;
+let user=null,profile=null,reqs=[],unsub=null,gps=null,pending=null,signup=false,payImg=null;
 const R={};
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const fri=v=>new Date(v+"T12:00:00").getDay()===5;
@@ -135,13 +151,31 @@ function aerr(e){const c=(e&&e.code)||"";
  return "حصل خطأ ("+c+").";}
 function fillCars(id){const s=$(id);s.textContent="";profile.cars.forEach(c=>s.appendChild(mk("option","",c.type+" "+c.model)))}
 function fillWhen(d,t){const n=new Date();$(d).min=ymd(n);$(d).value=ymd(new Date(n.getTime()+(n.getDay()===5?864e5:0)));const s=$(t);s.textContent="";for(let h=8;h<=17;h++)s.appendChild(mk("option","",hm(h)))}
-function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button","",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
+function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button",lab==="رفع الإشعار"?"pri":"",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
 const saveCars=()=>setDoc(doc(db,"users",user.uid),{cars:profile.cars},{merge:true});
 function drawCars(){const b=$("cars");b.textContent="";if(!profile.cars.length)b.appendChild(mk("div","empty","لسه ما أضفت عربة."));profile.cars.forEach((x,i)=>row(b,x.type,x.model,"حذف",()=>{profile.cars.splice(i,1);saveCars().catch(()=>{});drawCars()}))}
 function drawReqs(){const b=$("reqs");b.textContent="";if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
- reqs.forEach(r=>{const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");p.push(ST[r.status]||r.status);if(r.price)p.push("السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price)));
-  row(b,KL[r.kind]+": "+r.title+" - "+r.car,p.join(" | "),r.status==="new"?"إلغاء":null,()=>deleteDoc(doc(db,"requests",r.id)).catch(()=>{}))})}
+ reqs.forEach(r=>{const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");p.push(ST[r.status]||r.status);if(r.receipt&&r.status==="priced")p.push("الإشعار اتبعت ✓ وبنأكد الدفع");if(r.price)p.push("السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price)));
+  const act=r.status==="new"?["إلغاء",()=>deleteDoc(doc(db,"requests",r.id)).catch(()=>{})]:(r.status==="priced"&&!r.receipt)?["رفع الإشعار",()=>go("pay",r.id)]:[null,null];
+  row(b,KL[r.kind]+": "+r.title+" - "+r.car,p.join(" | "),act[0],act[1])})}
 function view(n){SC.forEach(s=>$("s-"+s).classList.toggle("hide",s!==n));window.scrollTo(0,0)}
+function fillPay(sel){
+ const s=$("payreq"),list=reqs.filter(r=>r.status==="priced"&&!r.receipt);
+ s.textContent="";
+ list.forEach(r=>{const o=mk("option","",KL[r.kind]+": "+r.title+" - العربون "+fmt(dep(r.price)));o.value=r.id;s.appendChild(o)});
+ if(sel)s.value=sel;
+ $("payform").classList.toggle("hide",!list.length);
+ $("paynone").classList.toggle("hide",!!list.length);
+ payImg=null;$("payfile").value="";$("payprev").classList.add("hide");$("payprev").removeAttribute("src");$("e-pay").textContent="";
+}
+function shrink(file){return new Promise((ok,no)=>{
+ const img=new Image(),u=URL.createObjectURL(file);
+ img.onload=()=>{let w=img.width,h=img.height;const m=1100;if(w>m){h=Math.round(h*m/w);w=m}
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+  let q=0.7,d=c.toDataURL("image/jpeg",q);
+  while(d.length>800000&&q>0.3){q-=0.1;d=c.toDataURL("image/jpeg",q)}
+  URL.revokeObjectURL(u);d.length>900000?no():ok(d)};
+ img.onerror=no;img.src=u})}
 function rec(p){
  $("rec-"+p).innerHTML="<button type='button' class='btn alt' id='"+p+"rec'>🎤 سجّل رسالة صوتية</button><p class='err' id='"+p+"err'></p><audio id='"+p+"aud' controls class='hide'></audio><button type='button' class='link hide' id='"+p+"del'>حذف التسجيل</button>";
  let r=null,ch=[],tm=null,blob=null;const b=$(p+"rec"),er=$(p+"err"),au=$(p+"aud"),dl=$(p+"del");
@@ -160,13 +194,14 @@ function rec(p){
  };
  return {clear,get:()=>blob};
 }
-function go(n){
+function go(n,sel){
  if(!user||!profile)return view("login");
  n=n||"home";let redir=false;
  if(["book","visit","part"].includes(n)&&!profile.cars.length){$("e-car").textContent="أضف عربتك أولاً عشان تكمل.";n="cars";redir=true}
  if(n==="home")$("hello").textContent="أهلاً يا "+profile.name;
  if(n==="cars"){if(!redir)$("e-car").textContent="";drawCars()}
  if(n==="reqs")drawReqs();
+ if(n==="pay")fillPay(sel);
  if(n==="book"){fillCars("bcar");fillWhen("bdate","btime");$("bnote").value="";$("e-book").textContent="";R.b.clear()}
  if(n==="visit"){fillCars("vcar");fillWhen("vdate","vtime");$("vplace").value="";$("vnote").value="";$("e-visit").textContent="";$("v-gpsmsg").textContent="";gps=null;R.v.clear()}
  if(n==="part"){fillCars("pcar");$("pname").value="";$("pnote").value="";$("e-part").textContent=""}
@@ -209,6 +244,26 @@ $("b-savevisit").onclick=function(){const v=$("vdate").value,pl=$("vplace").valu
 $("b-savepart").onclick=function(){const n=$("pname").value.trim();if(!n){$("e-part").textContent="اكتب اسم القطعة.";return}
  submit(this,"e-part",()=>send("part",n,$("pcar").value,{note:$("pcond").value+($("pnote").value.trim()?" | "+$("pnote").value.trim():"")},null))};
 $("b-copy").onclick=function(){const b=this;try{navigator.clipboard.writeText("1948502").then(()=>{b.textContent="تم النسخ"},()=>{b.textContent="الرقم: 1948502"})}catch(e){b.textContent="الرقم: 1948502"}};
+$("payfile").onchange=async function(){
+ const f=this.files&&this.files[0],er=$("e-pay");er.textContent="";payImg=null;
+ if(!f){$("payprev").classList.add("hide");return}
+ if(!/^image\//.test(f.type)){er.textContent="اختار صورة (سكرين شوت) من المعرض.";this.value="";$("payprev").classList.add("hide");return}
+ try{payImg=await shrink(f);$("payprev").src=payImg;$("payprev").classList.remove("hide")}
+ catch(e){er.textContent="ما قدرنا نجهّز الصورة. جرّب صورة تانية.";$("payprev").classList.add("hide")}
+};
+$("b-sendpay").onclick=async function(){
+ const id=$("payreq").value,er=$("e-pay");
+ if(!id){er.textContent="اختار الطلب.";return}
+ if(!payImg){er.textContent="ارفع صورة إشعار التحويل أول.";return}
+ this.disabled=true;er.textContent="";
+ try{
+  await setDoc(doc(db,"voices",id+"-pay"),{uid:user.uid,data:payImg});
+  try{await updateDoc(doc(db,"requests",id),{receipt:true})}catch(e){}
+  alert("وصل إشعار التحويل للإدارة. بنأكد ليك الدفع قريب.");
+  go("reqs");
+ }catch(e){er.textContent="ما قدرنا نرسل الإشعار. تأكد من الإنترنت وجرّب تاني."}
+ this.disabled=false;
+};
 $("b-logout").onclick=()=>signOut(auth);
 R.b=rec("b");R.v=rec("v");
 onAuthStateChanged(auth,async u=>{
