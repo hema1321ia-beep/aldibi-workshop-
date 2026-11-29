@@ -43,6 +43,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 .empty{color:var(--mute);padding:14px 0}
 .err,.errl{color:var(--err);font-size:15px;margin:8px 0 0}
 audio{width:100%;margin-top:10px}
+.inst{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-inline-start:6px solid var(--amber);border-radius:16px;padding:12px 14px;margin-bottom:18px}
+.inst span{flex:1 1 220px;font-size:15px;line-height:1.7}
+.mini{border:0;border-radius:999px;padding:8px 16px;background:var(--tint);color:var(--pri);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.mini.pri{background:var(--pri);color:var(--onpri)}
 .toasts{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;pointer-events:none}
 .toast{pointer-events:auto;max-width:480px;margin:0 auto;width:100%;background:var(--toast);color:var(--ontoast);padding:12px 16px;border-radius:14px;border-inline-start:5px solid var(--amber);font-weight:500;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
 .nitem{background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);padding:12px 14px;margin-bottom:10px;line-height:1.6}
@@ -86,6 +90,7 @@ input{margin-top:14px;padding:13px}
 <body>
 <header class="top"><div class="inner"><div class="brand"><b>لوحة الإدارة</b><small>مركز الديبي لخدمات السيارات</small></div><button class="out hide" id="b-out" aria-label="تسجيل خروج"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg>خروج</button></div></header>
 <div class="wrap">
+<div class="inst hide" id="install"><span id="inst-txt"></span><button class="mini pri hide" id="inst-go">تثبيت</button><button class="mini" id="inst-x">لاحقاً</button></div>
 
 <section id="s-login" class="hide">
 <h2>دخول الإدارة</h2>
@@ -244,6 +249,24 @@ $("b-login").onclick=async()=>{
  try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
  catch(x){const c=x.code||"";e.textContent=(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-email")?"الإيميل أو كلمة السر غلط.":c==="auth/network-request-failed"?"تأكد من الإنترنت.":"حصل خطأ ("+c+")."}
 };
+let dip=null;
+const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const ua=navigator.userAgent;
+const isIos=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isSafariMac=!isIos&&/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg|OPR|Firefox/.test(ua);
+function showInstall(){
+ const b=$("install");
+ let off=0;try{off=Number(localStorage.getItem("inst-off-a"))||0}catch(e){}
+ const can=!standalone()&&Date.now()>off&&(dip||isIos||isSafariMac);
+ b.classList.toggle("hide",!can);
+ $("inst-txt").textContent=dip?"ثبّت لوحة الإدارة على جهازك عشان تفتحها بضغطة واحدة.":isIos?"عشان تثبّت لوحة الإدارة: اضغط زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».":"عشان تثبّت لوحة الإدارة في Safari على الماك: من قائمة File اختار «Add to Dock».";
+ $("inst-go").classList.toggle("hide",!dip);
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;showInstall()});
+window.addEventListener("appinstalled",()=>{dip=null;showInstall();toast("✓ تم تثبيت لوحة الإدارة")});
+$("inst-go").onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;showInstall()};
+$("inst-x").onclick=()=>{try{localStorage.setItem("inst-off-a",String(Date.now()+7*864e5))}catch(e){}$("install").classList.add("hide")};
+showInstall();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 onAuthStateChanged(auth,u=>{
  if(unsub){unsub();unsub=null}
