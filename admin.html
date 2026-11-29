@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة إدارة مركز الديبي</title>
 <meta name="theme-color" content="#0B4F5C">
+<link rel="manifest" href="manifest-admin.json">
+<link rel="icon" type="image/png" href="admin-icon-192.png">
+<link rel="apple-touch-icon" href="admin-apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="إدارة الديبي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#ECEFEA;--card:#FBFCFA;--ink:#172226;--mute:#5B686C;--line:#D3D9D3;--pri:#0B4F5C;--onpri:#fff;--hdr:#0B4F5C;--tint:#DCE9EA;--amber:#F4A100;--onamber:#1B1500;--err:#B3261E;--ok:#1F7A4D;--okbg:#DDF0E4;--toast:#172226;--ontoast:#fff;--stripe2:#172226}
@@ -237,6 +244,7 @@ $("b-login").onclick=async()=>{
  try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
  catch(x){const c=x.code||"";e.textContent=(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-email")?"الإيميل أو كلمة السر غلط.":c==="auth/network-request-failed"?"تأكد من الإنترنت.":"حصل خطأ ("+c+")."}
 };
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 onAuthStateChanged(auth,u=>{
  if(unsub){unsub();unsub=null}
  if(unsubU){unsubU();unsubU=null}

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مركز الديبي لخدمات السيارات</title>
 <meta name="theme-color" content="#0B4F5C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مركز الديبي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#ECEFEA;--card:#FBFCFA;--ink:#172226;--mute:#5B686C;--line:#D3D9D3;--pri:#0B4F5C;--onpri:#fff;--hdr:#0B4F5C;--tint:#DCE9EA;--amber:#F4A100;--onamber:#1B1500;--err:#B3261E;--ok:#1F7A4D;--okbg:#DDF0E4;--toast:#172226;--ontoast:#fff;--stripe2:#172226}
@@ -84,6 +91,8 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 .racts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .mini{border:0;border-radius:999px;padding:8px 16px;background:var(--tint);color:var(--pri);font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
 .mini.pri{background:var(--pri);color:var(--onpri)}
+.inst{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-inline-start:6px solid var(--amber);border-radius:16px;padding:12px 14px;margin-bottom:18px}
+.inst span{flex:1 1 220px;font-size:15px;line-height:1.7}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -10px 28px rgba(0,0,0,.07);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
 .nav .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:4px 0;cursor:pointer}
@@ -104,6 +113,7 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 <p class="err" id="e-login"></p><button class="btn" id="b-login">دخول</button><button class="link" id="b-mode">ما عندك حساب؟ سجّل</button></section>
 
 <section id="s-home" class="hide"><h2 id="hello"></h2><p class="sub">شنو عايز اليوم؟</p>
+<div class="inst hide" id="install"><span id="inst-txt"></span><button class="mini pri hide" id="inst-go">تثبيت</button><button class="mini" id="inst-x">لاحقاً</button></div>
 <div class="grid">
 <button class="tile t1" data-go="book"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg></span><span class="tx"><b>حجز موعد</b><small>اختار اليوم والوقت</small></span></button>
 <button class="tile t2" data-go="visit"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.4 6.5-10.5a6.5 6.5 0 10-13 0C5.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg></span><span class="tx"><b>خدمة في بيتك</b><small>بنجي ليك لمكانك</small></span></button>
@@ -294,7 +304,7 @@ function go(n,sel){
  if(!user||!profile)return view("login");
  n=n||"home";let redir=false;
  if(["book","visit","part"].includes(n)&&!profile.cars.length){$("e-car").textContent="أضف عربتك أولاً عشان تكمل.";n="cars";redir=true}
- if(n==="home")$("hello").textContent="أهلاً يا "+profile.name;
+ if(n==="home"){$("hello").textContent="أهلاً يا "+profile.name;showInstall()}
  if(n==="cars"){if(!redir)$("e-car").textContent="";drawCars()}
  if(n==="reqs")drawReqs();
  if(n==="pay")fillPay(sel);
@@ -362,6 +372,22 @@ $("b-sendpay").onclick=async function(){
 };
 $("b-logout").onclick=()=>signOut(auth);
 $("b-nclear").onclick=()=>{if(confirm("تمسح كل الإشعارات؟")){nl=[];saveN();bell();drawN()}};
+let dip=null;
+const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function showInstall(){
+ const b=$("install");if(!b)return;
+ let off=0;try{off=Number(localStorage.getItem("inst-off"))||0}catch(e){}
+ const can=!standalone()&&Date.now()>off&&(dip||isIos);
+ b.classList.toggle("hide",!can);
+ $("inst-txt").textContent=dip?"ثبّت التطبيق على موبايلك عشان تفتحو بسرعة وتتابع طلباتك.":"عشان تثبّت التطبيق: اضغط زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».";
+ $("inst-go").classList.toggle("hide",!dip);
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;showInstall()});
+window.addEventListener("appinstalled",()=>{dip=null;showInstall();toast("✓ تم تثبيت التطبيق")});
+$("inst-go").onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;showInstall()};
+$("inst-x").onclick=()=>{try{localStorage.setItem("inst-off",String(Date.now()+7*864e5))}catch(e){}$("install").classList.add("hide")};
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 R.b=rec("b");R.v=rec("v");
 onAuthStateChanged(auth,async u=>{
  if(unsub){unsub();unsub=null}
