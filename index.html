@@ -80,10 +80,17 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 .req>b,.req>span{display:block}
 .req>b{font-weight:600;line-height:1.5}
 .req>span{color:var(--mute);font-size:15px}
-.trk{display:flex;gap:5px;margin:14px 4px 8px}
-.trk i{flex:1;height:9px;border-radius:2px;background:var(--line);transform:skewX(-22deg)}
-.trk i.on{background:var(--pri)}
-.trk i.cur{background:var(--st,var(--amber))}
+.snk{display:block;width:100%;max-width:340px;margin:10px auto 4px}
+.snk path{fill:none;stroke-width:10;stroke-linecap:round}
+.sk-t{stroke:var(--line)}
+.sk-d{stroke:var(--ok)}
+.sk-ok{fill:var(--ok)}
+.sk-cur{fill:#D93025;stroke:rgba(217,48,37,.3);stroke-width:6}
+.sk-off{fill:var(--card);stroke:var(--mute);stroke-width:2}
+.sk-n{font:700 16px "Cairo",sans-serif;text-anchor:middle;fill:#fff}
+.sk-ok+.sk-n{fill:var(--onpri)}
+.sk-off+.sk-n{fill:var(--mute)}
+.sk-l{font:600 12px "IBM Plex Sans Arabic",sans-serif;text-anchor:middle;fill:var(--ink)}
 .stg{font-weight:700;font-size:15px;margin-bottom:6px;color:var(--stt,var(--ink))}
 .wn{background:var(--tint);border-radius:12px;padding:10px 12px;margin-top:12px}
 .wn b{display:block;font-size:15px}
@@ -247,6 +254,11 @@ function fillWhen(d,t){const n=new Date();$(d).min=ymd(n);$(d).value=ymd(new Dat
 function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button",lab==="رفع الإشعار"?"pri":"",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
 const saveCars=()=>setDoc(doc(db,"users",user.uid),{cars:profile.cars},{merge:true});
 function drawCars(){const b=$("cars");b.textContent="";if(!profile.cars.length)b.appendChild(mk("div","empty","لسه ما أضفت عربة."));profile.cars.forEach((x,i)=>row(b,x.type,x.model,"حذف",()=>{profile.cars.splice(i,1);saveCars().catch(()=>{});drawCars()}))}
+function snake(i){
+ const L=[40,200,468.5,628.5,897,1057],P=[[250,60],[90,60],[90,180],[250,180],[250,300],[90,300]],d="M 290 60 H 50 A 60 60 0 0 0 50 180 H 290 A 60 60 0 0 1 290 300 H 50";
+ let s='<svg viewBox="0 0 340 350" class="snk" role="img" aria-label="مراحل الطلب"><path class="sk-t" d="'+d+'"/><path class="sk-d" d="'+d+'" stroke-dasharray="'+L[Math.min(i,5)]+' 2000"/>';
+ STEPS.forEach((k,j)=>{const x=P[j][0],y=P[j][1];s+='<circle class="'+(j<i?"sk-ok":j===i?"sk-cur":"sk-off")+'" cx="'+x+'" cy="'+y+'" r="'+(j===i?22:19)+'"/><text class="sk-n" x="'+x+'" y="'+(y+6)+'">'+(j<i?"✓":j+1)+'</text><text class="sk-l" x="'+x+'" y="'+(y+42)+'">'+ST[k]+'</text>'});
+ return s+'</svg>'}
 function drawReqs(){const b=$("reqs");b.textContent="";
  if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
  reqs.forEach(r=>{
@@ -255,7 +267,7 @@ function drawReqs(){const b=$("reqs");b.textContent="";
   const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");
   if(p.length)el.appendChild(mk("span","",p.join(" | ")));
   if(r.status==="rejected")el.appendChild(mk("div","stg",ST.rejected));
-  else{const i=Math.max(0,STEPS.indexOf(r.status)),t=mk("div","trk");STEPS.forEach((x,k)=>t.appendChild(mk("i",k<i?"on":k===i?"cur":"")));el.appendChild(t);el.appendChild(mk("div","stg","المرحلة "+(i+1)+" من "+STEPS.length+": "+(ST[r.status]||r.status)))}
+  else{const i=Math.max(0,STEPS.indexOf(r.status)),t=mk("div");t.innerHTML=snake(r.status==="done"?6:i);el.appendChild(t.firstChild);el.appendChild(mk("div","stg","المرحلة "+(i+1)+" من "+STEPS.length+": "+(ST[r.status]||r.status)))}
   if(r.price)el.appendChild(mk("span","","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
   if(r.receipt&&r.status==="priced")el.appendChild(mk("span","","الإشعار اتبعت ✓ وبنأكد الدفع"));
   if(r.wnote){const n=mk("div","wn");n.appendChild(mk("b","","📝 ملاحظة من الورشة"));n.appendChild(mk("span","",r.wnote));el.appendChild(n)}
