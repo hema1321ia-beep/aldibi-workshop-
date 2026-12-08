@@ -42,6 +42,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 .empty{color:var(--mute);padding:14px 0}
 .err,.errl{color:var(--err);font-size:15px;margin:8px 0 0}
 audio{width:100%;margin-top:10px}
+.mapov{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column}
+.maphd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:var(--hdr);color:#fff}
+.maphd b{font-family:"Cairo",sans-serif;font-size:18px;font-weight:700}
+.mapsr{display:flex;gap:8px;padding:12px 16px 6px}
+.mapsr input{padding:11px 14px}
+.maph{margin:0;padding:0 16px 8px;color:var(--mute);font-size:14px}
+#mapbox{flex:1;min-height:0;position:relative;z-index:0;background:var(--line)}
+.mapbar{display:flex;gap:10px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -1px 0 var(--line)}
+.mapbar .btn{margin:0;flex:1;padding:12px;font-size:17px}
+.pinic{background:none;border:0}
 .toasts{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;pointer-events:none}
 .toast{pointer-events:auto;max-width:480px;margin:0 auto;width:100%;background:var(--toast);color:var(--ontoast);padding:12px 16px;border-radius:14px;border-inline-start:5px solid var(--amber);font-weight:500;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
 .nitem{background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);padding:12px 14px;margin-bottom:10px;line-height:1.6}
@@ -80,17 +90,15 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 .req>b,.req>span{display:block}
 .req>b{font-weight:600;line-height:1.5}
 .req>span{color:var(--mute);font-size:15px}
-.snk{display:block;width:100%;max-width:340px;margin:10px auto 4px}
-.snk path{fill:none;stroke-width:10;stroke-linecap:round}
-.sk-t{stroke:var(--line)}
-.sk-d{stroke:var(--ok)}
-.sk-ok{fill:var(--ok)}
-.sk-cur{fill:#D93025;stroke:rgba(217,48,37,.3);stroke-width:6}
-.sk-off{fill:var(--card);stroke:var(--mute);stroke-width:2}
-.sk-n{font:700 16px "Cairo",sans-serif;text-anchor:middle;fill:#fff}
-.sk-ok+.sk-n{fill:var(--onpri)}
-.sk-off+.sk-n{fill:var(--mute)}
-.sk-l{font:600 12px "IBM Plex Sans Arabic",sans-serif;text-anchor:middle;fill:var(--ink)}
+.snake{display:block;width:100%;max-width:400px;margin:8px auto 0}
+.sn{font:700 14px "Cairo",sans-serif}
+.sl{font:500 12px "IBM Plex Sans Arabic",sans-serif;fill:var(--mute)}
+.sl.done{fill:var(--ink)}
+.sl.cur{fill:var(--ink);font-weight:700}
+.trk{display:flex;gap:5px;margin:14px 4px 8px}
+.trk i{flex:1;height:9px;border-radius:2px;background:var(--line);transform:skewX(-22deg)}
+.trk i.on{background:var(--pri)}
+.trk i.cur{background:var(--st,var(--amber))}
 .stg{font-weight:700;font-size:15px;margin-bottom:6px;color:var(--stt,var(--ink))}
 .wn{background:var(--tint);border-radius:12px;padding:10px 12px;margin-top:12px}
 .wn b{display:block;font-size:15px}
@@ -149,7 +157,8 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 <label for="vdate">اليوم</label><input id="vdate" type="date">
 <label for="vtime">الوقت</label><select id="vtime"></select>
 <label for="vplace">موقعك</label><input id="vplace" placeholder="الحي وأقرب معلم، مثلاً: العمدة، قرب المسجد">
-<button type="button" class="btn alt" id="v-gps">📍 حدد موقعي بالـGPS</button><p class="sub" id="v-gpsmsg" style="margin:8px 0 0;font-size:15px"></p>
+<button type="button" class="btn alt" id="v-map">🗺️ اختار موقعك من الخريطة</button>
+<button type="button" class="link" id="v-gps">📍 أو استخدم موقعي الحالي</button><p class="sub" id="v-gpsmsg" style="margin:8px 0 0;font-size:15px"></p>
 <label for="vnote">وصف المشكلة (اختياري)</label><textarea id="vnote" rows="3"></textarea>
 <div id="rec-v"></div><p class="err" id="e-visit"></p><button class="btn" id="b-savevisit">إرسال الطلب</button></section>
 
@@ -183,6 +192,13 @@ hr.sep{border:0;border-top:1.5px solid var(--line);margin:30px 0 6px}
 </section>
 </div>
 <nav class="nav hide" id="nav" aria-label="التنقل"><div class="in"><button data-go="home"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10"/></svg></span>الرئيسية</button><button data-go="reqs"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6M9 11h6M9 15h4"/></svg></span>طلباتي</button><button data-go="cars"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16v-3.5L6.8 7.5h10.4L19 12.5V16"/><path d="M4 16h16v3h-3.5v-2h-9v2H4z"/><path d="M5.5 12.5h13"/></svg></span>عرباتي</button><button data-go="pay"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3.5"/></svg></span>الدفع</button></div></nav>
+<div class="mapov hide" id="mapov" role="dialog" aria-label="اختيار الموقع">
+<div class="maphd"><b>اختار موقعك على الخريطة</b><button type="button" class="mini" id="map-x">إغلاق</button></div>
+<div class="mapsr"><input id="map-q" placeholder="ابحث عن حي أو معلم (مثلاً: العمدة)"><button type="button" class="mini pri" id="map-go">بحث</button></div>
+<p class="maph" id="map-h">اضغط على الخريطة أو اسحب العلامة لتحديد المكان بالضبط.</p>
+<div id="mapbox" dir="ltr"></div>
+<div class="mapbar"><button type="button" class="mini" id="map-me">📍 موقعي الحالي</button><button type="button" class="btn" id="map-ok">تأكيد هذا الموقع</button></div>
+</div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -254,11 +270,23 @@ function fillWhen(d,t){const n=new Date();$(d).min=ymd(n);$(d).value=ymd(new Dat
 function row(box,t,s,lab,fn){const el=mk("div","row"),d=mk("div");d.appendChild(mk("b","",t));d.appendChild(mk("span","",s));el.appendChild(d);if(lab){const x=mk("button",lab==="رفع الإشعار"?"pri":"",lab);x.onclick=fn;el.appendChild(x)}box.appendChild(el)}
 const saveCars=()=>setDoc(doc(db,"users",user.uid),{cars:profile.cars},{merge:true});
 function drawCars(){const b=$("cars");b.textContent="";if(!profile.cars.length)b.appendChild(mk("div","empty","لسه ما أضفت عربة."));profile.cars.forEach((x,i)=>row(b,x.type,x.model,"حذف",()=>{profile.cars.splice(i,1);saveCars().catch(()=>{});drawCars()}))}
-function snake(i){
- const L=[40,200,468.5,628.5,897,1057],P=[[250,60],[90,60],[90,180],[250,180],[250,300],[90,300]],d="M 290 60 H 50 A 60 60 0 0 0 50 180 H 290 A 60 60 0 0 1 290 300 H 50";
- let s='<svg viewBox="0 0 340 350" class="snk" role="img" aria-label="مراحل الطلب"><path class="sk-t" d="'+d+'"/><path class="sk-d" d="'+d+'" stroke-dasharray="'+L[Math.min(i,5)]+' 2000"/>';
- STEPS.forEach((k,j)=>{const x=P[j][0],y=P[j][1];s+='<circle class="'+(j<i?"sk-ok":j===i?"sk-cur":"sk-off")+'" cx="'+x+'" cy="'+y+'" r="'+(j===i?22:19)+'"/><text class="sk-n" x="'+x+'" y="'+(y+6)+'">'+(j<i?"✓":j+1)+'</text><text class="sk-l" x="'+x+'" y="'+(y+42)+'">'+ST[k]+'</text>'});
- return s+'</svg>'}
+const STEP_LBL=["استلمنا الطلب","تم التسعير","العربون وصل","جاري الشغل","جاهزة للاستلام","تم"];
+function snake(status){
+ const fin=status==="done",i=fin?5:Math.max(0,STEPS.indexOf(status));
+ const xs=[320,210,100,100,210,320],ys=[75,75,75,175,175,175];
+ let d="";if(i>=1)d="M320 75 H"+(i>=2?100:210);if(i>=3){d+=" A50 50 0 0 0 100 175";if(i>=4)d+=" H"+(i>=5?320:210)}
+ let h='<svg class="snake" viewBox="0 0 380 240" role="img" aria-label="المرحلة '+(i+1)+' من 6: '+STEP_LBL[i]+'">';
+ h+='<path d="M320 75 H100 A50 50 0 0 0 100 175 H320" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>';
+ if(d)h+='<path d="'+d+'" fill="none" stroke="var(--pri)" stroke-width="10" stroke-linecap="round"/>';
+ for(let k=0;k<6;k++){
+  const done=fin||k<i,cur=!fin&&k===i,r=cur?22:17;
+  const fill=done?"var(--pri)":cur?"var(--amber)":"var(--card)",tc=done?"var(--onpri)":cur?"var(--onamber)":"var(--mute)",st=done||cur?"none":"var(--line)";
+  h+='<circle cx="'+xs[k]+'" cy="'+ys[k]+'" r="'+r+'" fill="'+fill+'" stroke="'+st+'" stroke-width="3"/>';
+  h+='<text x="'+xs[k]+'" y="'+ys[k]+'" text-anchor="middle" dominant-baseline="central" class="sn" fill="'+tc+'">'+(k+1)+'</text>';
+  h+='<text x="'+xs[k]+'" y="'+(k<3?42:216)+'" text-anchor="middle" class="sl'+(cur?" cur":done?" done":"")+'">'+STEP_LBL[k]+'</text>';
+ }
+ const w=mk("div");w.innerHTML=h+"</svg>";return w.firstChild;
+}
 function drawReqs(){const b=$("reqs");b.textContent="";
  if(!reqs.length)b.appendChild(mk("div","empty","ما عندك طلبات لسه."));
  reqs.forEach(r=>{
@@ -267,7 +295,7 @@ function drawReqs(){const b=$("reqs");b.textContent="";
   const p=[];if(r.when)p.push(r.when);if(r.place)p.push(r.place);if(r.gps)p.push("📍");if(r.voice)p.push("🎤");
   if(p.length)el.appendChild(mk("span","",p.join(" | ")));
   if(r.status==="rejected")el.appendChild(mk("div","stg",ST.rejected));
-  else{const i=Math.max(0,STEPS.indexOf(r.status)),t=mk("div");t.innerHTML=snake(r.status==="done"?6:i);el.appendChild(t.firstChild);el.appendChild(mk("div","stg","المرحلة "+(i+1)+" من "+STEPS.length+": "+(ST[r.status]||r.status)))}
+  else{const i=Math.max(0,STEPS.indexOf(r.status));el.appendChild(snake(r.status));el.appendChild(mk("div","stg","المرحلة "+(i+1)+" من "+STEPS.length+": "+(ST[r.status]||r.status)))}
   if(r.price)el.appendChild(mk("span","","السعر: "+fmt(r.price)+" | العربون: "+fmt(dep(r.price))));
   if(r.receipt&&r.status==="priced")el.appendChild(mk("span","","الإشعار اتبعت ✓ وبنأكد الدفع"));
   if(r.wnote){const n=mk("div","wn");n.appendChild(mk("b","","📝 ملاحظة من الورشة"));n.appendChild(mk("span","",r.wnote));el.appendChild(n)}
@@ -384,6 +412,56 @@ $("b-sendpay").onclick=async function(){
 };
 $("b-logout").onclick=()=>signOut(auth);
 $("b-nclear").onclick=()=>{if(confirm("تمسح كل الإشعارات؟")){nl=[];saveN();bell();drawN()}};
+let mapLib=null,map=null,pin=null;
+const PIN='<svg viewBox="0 0 36 44" width="36" height="44" aria-hidden="true"><path d="M18 43C18 43 33 28 33 16A15 15 0 0 0 3 16C3 28 18 43 18 43Z" fill="#F4A100" stroke="#172226" stroke-width="2"/><circle cx="18" cy="16" r="6" fill="#172226"/></svg>';
+function loadLeaflet(){
+ if(window.L)return Promise.resolve();
+ if(mapLib)return mapLib;
+ mapLib=new Promise((ok,no)=>{
+  const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
+  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";sc.onload=ok;sc.onerror=()=>{mapLib=null;no()};document.head.appendChild(sc)});
+ return mapLib;
+}
+function mapMsg(t,bad){const h=$("map-h");h.textContent=t;h.style.color=bad?"var(--err)":""}
+function setPin(la,lo,z){const c=[la,lo];map.setView(c,z||map.getZoom());pin.setLatLng(c)}
+function openMap(){
+ $("mapov").classList.remove("hide");mapMsg("اضغط على الخريطة أو اسحب العلامة لتحديد المكان بالضبط.");
+ loadLeaflet().then(()=>{
+  const c=gps?[gps.la,gps.lo]:[15.6445,32.4777];
+  if(!map){
+   map=L.map("mapbox").setView(c,gps?17:13);
+   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+   pin=L.marker(c,{draggable:true,icon:L.divIcon({className:"pinic",html:PIN,iconSize:[36,44],iconAnchor:[18,44]})}).addTo(map);
+   map.on("click",e=>pin.setLatLng(e.latlng));
+  }else if(gps)setPin(gps.la,gps.lo,17);
+  setTimeout(()=>map.invalidateSize(),60);
+ }).catch(()=>mapMsg("ما قدرنا نحمّل الخريطة. تأكد من الإنترنت وجرّب تاني.",true));
+}
+$("v-map").onclick=openMap;
+$("map-x").onclick=()=>$("mapov").classList.add("hide");
+$("map-ok").onclick=()=>{
+ if(!pin){mapMsg("الخريطة لسه ما اتحمّلت.",true);return}
+ const p=pin.getLatLng();gps={la:+p.lat.toFixed(6),lo:+p.lng.toFixed(6)};
+ $("v-gpsmsg").textContent="تم تحديد موقعك على الخريطة ✓";$("mapov").classList.add("hide");
+};
+$("map-me").onclick=()=>{
+ if(!map){return}
+ if(!navigator.geolocation){mapMsg("الموقع غير متاح في المتصفح ده.",true);return}
+ mapMsg("جاري تحديد موقعك...");
+ navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude,17);mapMsg("اتحدد موقعك. اسحب العلامة لو عايز تعدّل.")},()=>mapMsg("ما قدرنا نحدد موقعك. اختار من الخريطة بنفسك.",true),{timeout:10000});
+};
+async function mapSearch(){
+ const q=$("map-q").value.trim();if(!q||!map)return;
+ mapMsg("جاري البحث...");
+ try{
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=sd&accept-language=ar&q="+encodeURIComponent(q));
+  const a=await r.json();
+  if(!a.length){mapMsg("ما لقينا المكان ده. جرّب اسم تاني أو حرّك الخريطة بإيدك.",true);return}
+  setPin(+a[0].lat,+a[0].lon,16);mapMsg("اتحرّكت الخريطة. اضغط أو اسحب العلامة للمكان بالضبط.");
+ }catch(e){mapMsg("البحث ما اشتغل. حرّك الخريطة بإيدك.",true)}
+}
+$("map-go").onclick=mapSearch;
+$("map-q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();mapSearch()}};
 let dip=null;
 const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
